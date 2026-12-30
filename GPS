@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Personal Safety - GPS Module</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: #e8f4f8;
+            padding: 30px;
+        }
+
+        .box {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            max-width: 450px;
+            margin: auto;
+        }
+
+        button {
+            background: green;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        .sos {
+            background: red;
+        }
+
+        #map {
+            display: none;
+        }
+
+        #message {
+            background: #f2f2f2;
+            padding: 10px;
+            margin-top: 15px;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="box">
+
+        <h2>Personal Safety Assistant</h2>
+        <h3>GPS Location Module</h3>
+
+        <p id="status">Location not started</p>
+        <p id="lat">Latitude: --</p>
+        <p id="lon">Longitude: --</p>
+
+        <button onclick="startLocation()">
+            Start Live Location
+        </button>
+
+        <button onclick="stopLocation()">
+            Stop Location
+        </button>
+
+        <br><br>
+
+        <button class="sos" onclick="activateSOS()">
+            Test SOS Location
+        </button>
+
+        <br><br>
+
+        <a id="map"
+           target="_blank"
+           rel="noopener noreferrer">
+            Open in Google Maps
+        </a>
+
+        <h3>Emergency Message Preview</h3>
+
+        <p id="message">No SOS activated</p>
+
+    </div>
+
+    <script>
+
+        let watchId = null;
+
+        // Start live location tracking
+        function startLocation() {
+
+            if (watchId !== null) return;
+
+            if (!navigator.geolocation) {
+                document.getElementById("status").innerText =
+                    "GPS not supported";
+                return;
+            }
+
+            document.getElementById("status").innerText =
+                "Requesting location permission...";
+
+            watchId = navigator.geolocation.watchPosition(
+
+                function(position) {
+
+                    let lat = position.coords.latitude;
+                    let lon = position.coords.longitude;
+
+                    displayLocation(lat, lon);
+
+                    document.getElementById("status").innerText =
+                        "Live Location Active";
+                },
+
+                function(error) {
+                    document.getElementById("status").innerText =
+                        "Location unavailable: " + error.message;
+                },
+
+                {
+                    enableHighAccuracy: true
+                }
+            );
+        }
+
+        // Stop live location tracking
+        function stopLocation() {
+
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+
+            document.getElementById("status").innerText =
+                "Location Stopped";
+
+            document.getElementById("lat").innerText =
+                "Latitude: --";
+
+            document.getElementById("lon").innerText =
+                "Longitude: --";
+
+            let link = document.getElementById("map");
+            link.removeAttribute("href");
+            link.style.display = "none";
+        }
+
+        // Display coordinates and Google Maps link
+        function displayLocation(lat, lon) {
+
+            document.getElementById("lat").innerText =
+                "Latitude: " + lat;
+
+            document.getElementById("lon").innerText =
+                "Longitude: " + lon;
+
+            let mapsURL =
+                "https://www.google.com/maps?q=" + lat + "," + lon;
+
+            let link = document.getElementById("map");
+
+            link.href = mapsURL;
+            link.style.display = "inline";
+        }
+
+        // Capture location after SOS confirmation
+        function captureSOSLocation() {
+
+            return new Promise((resolve, reject) => {
+
+                if (!navigator.geolocation) {
+                    reject(new Error("GPS not supported"));
+                    return;
+                }
+
+                navigator.geolocation.getCurrentPosition(
+
+                    function(position) {
+
+                        let lat = position.coords.latitude;
+                        let lon = position.coords.longitude;
+
+                        let mapsURL =
+                            "https://www.google.com/maps?q=" +
+                            lat + "," + lon;
+
+                        displayLocation(lat, lon);
+
+                        document.getElementById("status").innerText =
+                            "Emergency Location Captured";
+
+                        resolve({
+                            latitude: lat,
+                            longitude: lon,
+                            mapLink: mapsURL
+                        });
+                    },
+
+                    function(error) {
+                        document.getElementById("status").innerText =
+                            "Location unavailable: " + error.message;
+
+                        reject(error);
+                    },
+
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 15000
+                    }
+                );
+            });
+        }
+
+        // SOS activation test
+        async function activateSOS() {
+
+            document.getElementById("status").innerText =
+                "Capturing emergency location...";
+
+            try {
+
+                const location = await captureSOSLocation();
+
+                const message =
+                    "EMERGENCY SOS ALERT\n\n" +
+                    "Location: " + location.mapLink;
+=
+                document.getElementById("message").innerText =
+                    message;
+
+                console.log("Emergency location:", location);
+
+                // Member 6 will connect the backend here.
+
+            } catch (error) {
+
+                document.getElementById("message").innerText =
+                    "Unable to capture emergency location.";
+            }
+        }
+
+    </script>
+
+</body>
+</html>
